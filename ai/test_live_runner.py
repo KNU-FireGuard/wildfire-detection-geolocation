@@ -670,5 +670,53 @@ class AutomaticLiveLocationTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class TestCameraViewChange(unittest.TestCase):
+    """PTZ 이동은 기준 화면과 비교해 잡고, 재접속 후 같은 화면이면 자세 유지 (#135)"""
+
+    def setUp(self):
+        from ai.test_view_change import view
+        self.view = view
+        self.calls = []
+        self.worker = live_runner.LocationWorker(
+            lambda *args: None, session_factory=lambda camera: self.calls.append(camera) or Session())
+        self.analysis = confirmed_analysis()
+
+    def feed(self, sequence, frame, generation=1):
+        item = packet(sequence)
+        item.frame, item.generation = frame, generation
+        self.analysis.process(result(), NAMES, item)
+        self.worker.observe(CAMERA, item, self.analysis.context)
+        self.worker.run_once()
+
+    def test_static_textured_view_keeps_the_first_pose(self):
+        for sequence in range(19, 60):
+            self.feed(sequence, self.view())
+        self.assertEqual(len(self.calls), 1)
+
+    def test_reconnect_with_the_same_view_keeps_the_pose(self):
+        self.feed(19, self.view())
+        pose = self.analysis.pose
+        for sequence in range(20, 40):
+            self.feed(sequence, self.view(), generation=2)
+        self.assertEqual(len(self.calls), 1)
+        self.assertIs(self.analysis.pose, pose)
+        self.assertFalse(pose.cancelled.is_set())
+        self.assertTrue(self.analysis.context.location_enabled)
+
+    def test_reconnect_with_a_turned_view_prepares_a_new_pose(self):
+        self.feed(19, self.view())
+        for sequence in range(20, 40):
+            self.feed(sequence, self.view(pan_deg=5.0), generation=2)
+        self.assertEqual(len(self.calls), 2)
+        self.assertFalse(self.calls[-1]["allow_fixed_pose"])
+
+    def test_slow_pan_below_the_frame_to_frame_limit_is_caught(self):
+        # 0.1°씩(초당 0.5°) 돌아 직전 프레임과의 밝기 차이는 작지만 기준 화면 대비 누적 이동은 커짐
+        for step, sequence in enumerate(range(19, 60)):
+            self.feed(sequence, self.view(pan_deg=0.1 * step))
+        self.assertGreaterEqual(len(self.calls), 2)
+        self.assertFalse(self.calls[1]["allow_fixed_pose"])
+
+
 if __name__ == "__main__":
     unittest.main()
