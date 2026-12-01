@@ -280,6 +280,9 @@ class CameraAnalysis:
         diff = compare(self.reference, current, VIEW_FOV_DEG)
         if diff.reliable and diff.moved:
             return True
+        if now < self.reference_at:
+            # 재접속으로 영상 시각이 다시 시작되면 갱신 간격을 새 시각 기준으로 다시 셈
+            self.reference_at = now
         if diff.reliable and diff.moved_ratio == 0 and now - self.reference_at >= VIEW_REFRESH_INTERVAL:
             self.reference, self.reference_at = current, now
         return False
