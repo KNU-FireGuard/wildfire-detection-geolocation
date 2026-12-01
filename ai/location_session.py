@@ -7,7 +7,8 @@
   1. ai/config/cameras.json의 고정 자세(fixed_pose) + 화각
   2. 고정 자세가 없으면 첫 프레임 능선으로 360° 역산 1회 (화각은 설정값, 없으면 기본 60° + FOV_DEFAULT_USED)
 - bbox는 YOLO 원본 픽셀 xyxy, 목표점은 bbox 아래 중앙 (연기 발생 지점)
-- 반환은 Backend 탐지 JSON의 location_estimation 형식 {latitude, longitude, error_range_m}
+- 반환은 Backend 탐지 JSON의 location_estimation 형식 {latitude, longitude, error_range_m, warnings}
+  - warnings: 위치 신뢰도 경고 목록 (#108), 화각 설정 없이 기본 60°를 쓰면 ["FOV_DEFAULT_USED"], 없으면 []
 - 세션은 카메라 자세가 일정한 촬영 구간 전제, 연속 이동 중인 PTZ 추적은 미지원
 - 실시간 작업자는 큰 장면 변화·재접속 뒤 새 세션을 만들고 allow_fixed_pose=False로 이전 고정 자세의 재사용 방지
 """
@@ -173,4 +174,8 @@ class LocationSession:
             angular_sigma_deg=st.get("angular_sigma_deg"),
             alt_views=st.get("alt_views"),
         )
-        return result.get("location_estimation")
+        location = result.get("location_estimation")
+        if location is None:
+            return None
+        # #108: 자세 준비 때의 경고(예: FOV_DEFAULT_USED)를 위치마다 함께 보내 Backend·화면이 신뢰도를 구분
+        return {**location, "warnings": list(st.get("warnings") or [])}
