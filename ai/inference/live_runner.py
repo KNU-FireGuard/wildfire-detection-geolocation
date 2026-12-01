@@ -25,6 +25,10 @@ from ai.inference.temporal_detection import FrameSampler, TemporalDetectionGate
 
 QUEUE_MAX_AGE = 1.0
 RESULT_MAX_AGE = 5.0
+# 자세를 정한 시점의 기준 화면과 지금 화면 비교 (#135): 직전 프레임 비교로는 PTZ 이동 대부분을 놓침
+VIEW_CHECK_INTERVAL = 1.0      # 비교 간격(영상 시각, 초)
+VIEW_FOV_DEG = 60.0            # 타일 이동량의 각도 환산용 화각 (실시간 카메라 기본 화각)
+VIEW_REFRESH_INTERVAL = 60.0   # 움직임이 전혀 없을 때 기준 화면을 최신 화면으로 갱신하는 간격 (해 질 녘 대비, 낮→밤 연속 영상으로 미검증)
 
 
 class WorkerHealth:
@@ -226,6 +230,10 @@ class CameraAnalysis:
         self.context = AnalysisContext(pose=self.pose)
         self.stable_count = 0
         self.stable_since = None
+        self.reference = None       # 지금 자세의 기준 화면 (ViewSignature)
+        self.reference_at = None
+        self.last_view = None       # 마지막으로 비교한 화면, 재접속 직후 같은 화면인지 확인용
+        self.checked_at = None
 
     def reset(self, recalibrate=False):
         self.gate.reset()
@@ -238,9 +246,43 @@ class CameraAnalysis:
             self.scene = None
             self.shape = None
             self.previous = None
+            self.reference = None
+            self.reference_at = None
+            self.last_view = None
+            self.checked_at = None
         self.context = AnalysisContext(location_enabled=enabled, pose=self.pose)
         self.stable_count = 0
         self.stable_since = None
+
+    def _same_view_after_reconnect(self, frame):
+        """재접속 직전 화면과 같으면 자세 유지, 비교할 수 없거나 다르면 기존처럼 재추정"""
+        from ai.inference.view_change import compare, signature
+
+        before = self.last_view or self.reference
+        if before is None:
+            return False
+        diff = compare(before, signature(frame), VIEW_FOV_DEG)
+        return diff.reliable and not diff.moved
+
+    def _check_view(self, packet):
+        """VIEW_CHECK_INTERVAL마다 기준 화면과 비교, 카메라가 돌거나 줌이 바뀌었으면 True"""
+        from ai.inference.view_change import compare, signature
+
+        now = packet.timestamp
+        if self.checked_at is not None and 0 <= now - self.checked_at < VIEW_CHECK_INTERVAL - 1e-6:
+            return False
+        self.checked_at = now
+        current = signature(packet.frame)
+        self.last_view = current
+        if self.reference is None:
+            self.reference, self.reference_at = current, now
+            return False
+        diff = compare(self.reference, current, VIEW_FOV_DEG)
+        if diff.reliable and diff.moved:
+            return True
+        if diff.reliable and diff.moved_ratio == 0 and now - self.reference_at >= VIEW_REFRESH_INTERVAL:
+            self.reference, self.reference_at = current, now
+        return False
 
     def process(self, result, names, packet):
         import cv2
@@ -249,7 +291,10 @@ class CameraAnalysis:
             self.reset()
             return []
         if self.previous and packet.generation != self.previous.generation:
-            self.reset(recalibrate=True)
+            if self._same_view_after_reconnect(packet.frame):
+                self.reset()
+            else:
+                self.reset(recalibrate=True)
         elif self.previous and (packet.sequence != self.previous.sequence + 1
                                 or not 0 < packet.timestamp - self.previous.timestamp <= 0.4 + 1e-6):
             self.reset()
@@ -262,6 +307,10 @@ class CameraAnalysis:
             self.reset(recalibrate=True)
             self.previous = packet
         self.scene, self.shape = scene, packet.frame.shape
+        if self._check_view(packet):
+            self.reset(recalibrate=True)
+            self.previous = packet
+            self.scene, self.shape = scene, packet.frame.shape
         if not self.context.location_enabled:
             self.stable_count += 1
             if self.stable_since is None:
