@@ -164,6 +164,7 @@
   "estimated_latitude": null,
   "estimated_longitude": null,
   "error_range_m": null,
+  "location_warnings": [],
   "acknowledged_at": null,
   "created_at": "2026-10-01T09:10:00.000Z",
   "updated_at": "2026-10-01T09:10:00.000Z"
@@ -311,7 +312,9 @@
   - `null`: 오차를 계산하지 않은 경우(평지 모드 등)
 - `warnings`: 선택 필드, 위치 신뢰도 경고 문자열 배열 (#108), 없거나 빈 배열이면 경고 없음
   - `FOV_DEFAULT_USED`: 카메라 화각 설정이 없어 기본 60°로 자세를 구한 위치, 실제 화각과 다르면 틀린 자세가 품질 게이트를 통과할 수 있어 위치 신뢰 낮음
-  - AI는 위치가 있을 때 항상 배열로 전송, Backend 저장·조회와 화면 표시는 #108 후속 작업 (현재 Backend 검증은 이 필드를 무시)
+  - AI는 위치가 있을 때 배열로 전송, Backend는 비어 있지 않은 문자열의 배열만 허용하고 이벤트 응답의 `location_warnings`로 반환
+  - 새 위치가 들어오면 경고도 교체하고 `location_estimation: null`이면 기존 위치와 경고를 유지
+  - 관제 화면과 이벤트 상세는 `FOV_DEFAULT_USED`를 **위치 신뢰 낮음 (화각 미보정)**으로 표시
 
 ## 관리자 인증
 

@@ -82,6 +82,7 @@ docker compose --env-file deploy/.env -p fireguard-live -f deploy/compose.yml -f
 - 목록 갱신 후 실시간 6대가 표시되는지 확인하고 분석 ON은 별도 승인 후 실행, 테스트 영상이나 seed는 사용하지 않음
 - DB·CCTV 목록·Terrarium 타일은 볼륨에 유지, 동적 DEM npz는 컨테이너 재생성 시 다시 계산될 수 있음
 - 업그레이드는 DB 백업 후 검토된 이미지 태그로 진행, 기존 DB의 스키마 변경은 별도 검토 후 적용
+- 기존 DB에 위치 추정 경고 기능을 배포할 때는 백업 후 승인된 절차로 `sql/init.sql`을 재적용해 `location_warnings` 열을 추가한 뒤 새 API 이미지 적용
 - API 컨테이너 교체 시 위와 같이 health 확인 후 웹 컨테이너도 재시작
 - 모델만 변경할 때 이미지 재빌드는 불필요하지만 분석 OFF·파일 교체·API 재생성·health 확인·웹 재시작은 각각 승인된 범위에서 진행
 - 모델은 단일 파일 bind mount이므로 호스트에서 파일을 교체하면 기존 컨테이너가 예전 파일을 참조할 수 있음, AI 프로세스만 재시작하지 말고 API 컨테이너를 재생성하여 새 모델 연결

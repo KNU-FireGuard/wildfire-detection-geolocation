@@ -51,6 +51,11 @@ function validateDetection(body) {
       if (body.location_estimation.error_range_m !== null) {
         number(body.location_estimation.error_range_m, 'location_estimation.error_range_m', 0);
       }
+      const { warnings } = body.location_estimation;
+      if (warnings !== undefined && (!Array.isArray(warnings)
+        || warnings.some(warning => typeof warning !== 'string' || warning.trim() === ''))) {
+        add('location_estimation.warnings', '비어 있지 않은 문자열의 배열이어야 합니다.');
+      }
     }
   }
   return errors;

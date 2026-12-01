@@ -39,6 +39,7 @@ function normalizeEvent(event) {
       longitude: event.estimated_longitude,
       address: null,
       errorRadiusM: event.error_range_m,
+      ...(event.location_warnings?.length ? { warnings: event.location_warnings } : {}),
     } : null,
     // 운영자가 확인한 시각이 있으면 확인 완료, 없으면 확인 대기입니다. ended_at은 종료 시각이라 상태와 무관합니다.
     acknowledgedAt: event.acknowledged_at ?? null,

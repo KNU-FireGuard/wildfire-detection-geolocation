@@ -186,3 +186,12 @@ test('전체 보기와 선택 위치 보기에서 유효한 좌표만 지도 중
   scene.focus([camera, fire, {}])
   assert.equal(f.map.bounds.length, 2)
 })
+
+test('화각 미보정 경고는 오차 반경과 관계없이 낮은 위치 신뢰도를 표시한다', () => {
+  for (const errorRadiusM of [null, 50, 1500]) {
+    const display = errorRangeDisplay({ ...fire, errorRadiusM, warnings: ['FOV_DEFAULT_USED'] })
+    assert.equal(display.mode, 'low-confidence')
+    assert.match(display.label, /^위치 신뢰 낮음 \(화각 미보정\)/)
+    if (errorRadiusM === null) assert.equal(display.radiusM, undefined)
+  }
+})
