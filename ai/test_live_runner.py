@@ -710,6 +710,18 @@ class TestCameraViewChange(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
         self.assertFalse(self.calls[-1]["allow_fixed_pose"])
 
+    def test_reference_keeps_refreshing_after_reconnect_restarts_stream_time(self):
+        # 재접속 후 영상 시각이 0부터 다시 시작해도 기준 화면 갱신(해 질 녘 대비)이 멈추지 않아야 함
+        frame = self.view()
+        for sequence in range(1000, 1010):
+            self.feed(sequence, frame)
+        with patch.object(live_runner, "VIEW_REFRESH_INTERVAL", 2.0):
+            for sequence in range(0, 30):
+                self.feed(sequence, frame, generation=2)
+        self.assertEqual(len(self.calls), 1)
+        self.assertLessEqual(self.analysis.reference_at, 29 / 5)
+        self.assertGreaterEqual(self.analysis.reference_at, 2.0)
+
     def test_slow_pan_below_the_frame_to_frame_limit_is_caught(self):
         # 0.1°씩(초당 0.5°) 돌아 직전 프레임과의 밝기 차이는 작지만 기준 화면 대비 누적 이동은 커짐
         for step, sequence in enumerate(range(19, 60)):
