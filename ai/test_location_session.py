@@ -68,7 +68,9 @@ class TestFixedPoseSession(LocationSessionCase):
             bbox, (la, lo) = self.ground_bbox(off, dist)
             loc = session.locate(bbox)
             self.assertIsNotNone(loc)
-            self.assertEqual(set(loc), {"latitude", "longitude", "error_range_m"})
+            self.assertEqual(set(loc), {"latitude", "longitude", "error_range_m", "warnings"})
+            # #108: 화각·자세를 보정한 카메라는 위치 신뢰도 경고 없음
+            self.assertEqual(loc["warnings"], [])
             # #59: 자세 각도 오차로 산출한 반경(m), 10m 단위
             self.assertGreater(loc["error_range_m"], 0.0)
             self.assertEqual(loc["error_range_m"] % 10, 0)
@@ -223,6 +225,26 @@ class TestBlindPoseOnce(LocationSessionCase):
         status = session.prepare(frame=self.frame, frame_size=(W, H))
         self.assertEqual(status["fov_h_deg"], 60.0)
         self.assertIn("FOV_DEFAULT_USED", status["warnings"])
+
+    def test_default_fov_warning_is_sent_with_every_location(self) -> None:
+        # #108: 기본 화각으로 구한 위치는 Backend·화면이 "위치 신뢰 낮음"으로 구분할 수 있어야 함
+        from ai.ridge_detector import render_synthetic_cctv_frame
+
+        frame60, _ = render_synthetic_cctv_frame(self.provider, *TRUE_POSE, fov_h=60.0, add_osd=True)
+        session, _ = self._session([])
+        self.assertTrue(session.prepare(frame=frame60, frame_size=(W, H))["ready"])
+        bbox, _ = self.ground_bbox(0, 1300, fov=60)
+        loc = session.locate(bbox)
+        self.assertIsNotNone(loc)
+        self.assertEqual(loc["warnings"], ["FOV_DEFAULT_USED"])
+        loc["warnings"].append("CHANGED")
+        self.assertEqual(session.locate(bbox)["warnings"], ["FOV_DEFAULT_USED"])
+
+    def test_configured_fov_location_has_no_warning(self) -> None:
+        session, _ = self._session([config_entry(fixed_pose=False)])
+        self.assertTrue(session.prepare(frame=self.frame, frame_size=(W, H))["ready"])
+        bbox, _ = self.ground_bbox(0, 1300)
+        self.assertEqual(session.locate(bbox)["warnings"], [])
 
     def test_blind_sigma_is_the_ridge_residual(self) -> None:
         session, _ = self._session([config_entry(fixed_pose=False)])

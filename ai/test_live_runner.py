@@ -480,7 +480,8 @@ class AutomaticLiveLocationTests(unittest.TestCase):
         self.assertEqual(provider.estimate_blind_ptz.call_count, 3)
         detections = [item for item in http.posts if "detection" in item]
         self.assertIsNone(detections[0]["location_estimation"])
-        self.assertEqual(detections[1]["location_estimation"], location)
+        # #108: 기본 화각으로 구한 위치는 경고와 함께 Backend로 전송
+        self.assertEqual(detections[1]["location_estimation"], {**location, "warnings": ["FOV_DEFAULT_USED"]})
 
     def test_camera_without_coordinates_skips_location_without_importing_estimator(self):
         with patch('ai.location_session.LocationSession') as create:
