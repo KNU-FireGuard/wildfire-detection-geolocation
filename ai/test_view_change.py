@@ -35,11 +35,12 @@ PANO = panorama()
 
 
 def with_captions(frame):
+    # ITS 화면처럼 영상 위에 글자를 얹고, 화면 중간 왼쪽에 시각·지역 상자 하나 (경북의성 배치)
     out = frame.copy()
-    cv2.rectangle(out, (0, 0), (W, int(H * 0.12)), (20, 20, 20), -1)
-    cv2.putText(out, "2026-12-01 18:40:12  CCTV", (30, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (255, 255, 255), 4)
-    cv2.rectangle(out, (0, int(H * 0.82)), (W, H), (20, 20, 20), -1)
-    cv2.putText(out, "JUNGANG 166", (300, H - 40), cv2.FONT_HERSHEY_SIMPLEX, 2.2, (255, 255, 255), 6)
+    cv2.putText(out, "GUNWI", (80, 90), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (255, 255, 255), 4)
+    cv2.rectangle(out, (50, int(H * 0.60)), (330, int(H * 0.74)), (90, 120, 30), -1)
+    cv2.putText(out, "03-22 11:44", (70, int(H * 0.68)), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 3)
+    cv2.putText(out, "JUNGANG 166", (300, H - 60), cv2.FONT_HERSHEY_SIMPLEX, 2.2, (255, 255, 255), 6)
     return out
 
 
