@@ -1,109 +1,170 @@
 # FireGuard AI
 
-CCTV·영상 기반 산불 탐지 및 화재 위치 추정 모니터링 프로젝트입니다.
+- 모든 명령은 별도 안내가 없으면 프로젝트 루트에서 실행
+- Bash는 macOS·Linux·Git Bash용, Windows 명령은 CMD용
+- 실제 영상 4개는 Git에 없으므로 조장에게 요청
+- 아래 실행 절차는 로컬 개발·테스트 영상 데모용, 회사 서버는 [배포 안내](deploy/README.md)를 따르며 `sql/seed.dev.sql`을 전달·실행하지 않음
 
-YOLO로 화재·연기를 탐지하고, 영상 정보를 기반으로 화점 좌표를 추정해 지도에 표시하는 시스템을 목표로 합니다. 핵심 연구 주제는 위치 추정의 정확도 향상과 오차 분석입니다.
-초기 입력은 제공된 녹화 영상이며, 실시간 CCTV는 접근 가능 여부에 따라 추가합니다.
+## 준비물
 
-## 현재 상태
+- 회사 서버 배포와 개인 Mac 데모 분리 절차: [배포 안내](deploy/README.md)
+- 회사 서버 배포에는 테스트 영상·테스트 메타데이터 seed를 전달하지 않으며 배포 준비 파일은 실행 전 검증 필요
 
-| 영역 | 구현된 내용 | 다음 작업 |
-| --- | --- | --- |
-| AI | YOLO26n 학습 결과 및 가중치 보관 | 위치 추정 연구·개발 및 Backend 연동 |
-| Backend | DB 연결 검증, `POST /api/detections` 수신·입력값 검사 | 인증, 이벤트 처리·DB 저장, 조회 API |
-| DB | PostgreSQL 개발 실행 설정, 카메라·영상·이벤트 초기 스키마 | 저장 로직 연동 및 스키마 구체화 |
-| Frontend | Vue 기본 화면, Vite `/api` 프록시 | 지도·이벤트 목록·API 연동 |
+- Node.js `^20.19.0 || >=22.12.0`과 npm
+- Python 3.11과 pip 권장, `pip install`은 패키지만 설치하며 Python 버전은 변경하지 않음
+- Docker와 Docker Compose
+- [Git LFS](https://git-lfs.com): 저장소를 내려받기 전에 `git lfs install` 실행, 설치하지 않으면 모델 가중치(`.pt`)가 포인터 파일로 받아져 분석이 실패
 
-현재 탐지 결과 API의 성공 응답은 수신 확인이며, DB 저장 완료를 의미하지 않습니다.
-AI 요청 JSON의 기본 형식은 합의했으며, 상세 규칙과 Frontend 응답 형식은 협의 중입니다.
+## 1 환경 파일과 DB
 
-## 문서
+- `.env`가 없으면 예시 파일을 복사
 
-- [시스템 아키텍처](docs/System_architecture.md): 시스템 흐름도, 구성요소, DB 설계 및 배포 계획
-- [개발 환경 안내](docs/DEVELOPMENT.md): 설치·실행, 기존 DB 초기화, DB 변경 및 로컬 API 테스트
-- [API 명세서](docs/API_SPEC.md): API 목록, AI 요청·응답 및 검증 규칙
-- [AI 학습 결과](ai/README.md): 모델 설정 및 학습 성능
-- [협업 규칙](.github/CONTRIBUTING.md): 브랜치, 커밋 및 코드 리뷰 규칙
+### Bash
 
-## 기술 스택
+```bash
+test -f .env || cp .env.example .env
+```
 
-| 영역 | 기술 |
-| --- | --- |
-| Backend | Node.js, Express |
-| DB | PostgreSQL, Docker Compose |
-| Frontend | JavaScript, Vue 3, Vite |
-| AI | Python, YOLO; 필요 시 OpenCV |
-| 배포 계획 | Nginx |
+### Windows CMD
 
-## 폴더 구조
+```cmd
+if not exist ".env" copy ".env.example" ".env"
+```
+
+- `.env`의 `DB_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_INITIAL_PASSWORD`, `JWT_SECRET`, `AI_CALLBACK_TOKEN` 입력
+- `JWT_SECRET`은 32바이트 이상의 임의 문자열로 설정
+- `AI_CALLBACK_TOKEN`은 32바이트 이상의 임의 문자열로 설정
+- 초기 관리자 비밀번호는 12자 이상으로 설정
+- AI 모델은 기본값 `ai/weights/yolo26s_final/weights/best.pt`를 사용, 다른 가중치를 쓰려면 `.env`에 `AI_MODEL_PATH`(저장소 루트 기준 경로) 설정
+
+카메라 Test·실시간 분석에 사용할 Python 버전을 확인한 뒤 같은 실행 파일로 AI 패키지 설치
+
+### Bash
+
+```bash
+python3 --version
+python3 -m pip install -r ai/requirements.txt
+```
+
+### Windows CMD
+
+```cmd
+python --version
+python -m pip install -r ai/requirements.txt
+```
+
+- Backend는 기본적으로 macOS·Linux에서 `python3`, Windows에서 `python` 실행
+- 여러 Python이나 가상환경을 사용하면 루트 `.env`의 `PYTHON_EXECUTABLE`에 패키지를 설치한 Python 실행 파일의 절대 경로를 설정한 뒤 Backend 재시작
+- 경로 확인: macOS·Linux는 `python3 -c "import sys; print(sys.executable)"`, Windows는 `python -c "import sys; print(sys.executable)"`
 
 ```text
-wildfire-detection-geolocation/
-├── .github/             # 협업 규칙 및 이슈·PR 템플릿
-├── docs/                # 아키텍처·개발 안내·API 명세서
-├── backend/             # Express API 서버
-├── frontend/            # Vue 모니터링 화면
-├── ai/                  # AI 학습 결과 및 탐지·위치 추정 관련 파일
-├── sql/                 # DB 초기 스키마 및 변경 SQL
-├── data/                # 로컬 영상·데이터 (실제 파일은 Git 제외)
-├── docker-compose.yml   # 개발용 PostgreSQL
-├── .env.example         # 환경변수 예시
-└── README.md
-```
-
-## 빠른 시작
-
-Node.js·npm과 Docker Compose가 필요합니다. Docker를 실행한 뒤 프로젝트 루트에서 진행합니다.
-
-### 1. 환경변수 및 DB 준비
-
-`.env`가 없다면 예시를 복사하고 `DB_PASSWORD`를 로컬 개발용 비밀번호로 변경합니다.
-
-```bash
-cp .env.example .env
-```
-
-기존 `.env`가 있다면 유지하고 설정을 확인합니다. DB를 실행합니다.
-
-```bash
 docker compose up -d db
-docker compose ps
 ```
 
-빈 DB 볼륨은 `sql/init.sql`로 자동 초기화됩니다. 기존 볼륨에 테이블이 없다면 [기존 DB 적용 방법](docs/DEVELOPMENT.md#이미-실행했던-db에-최초-적용)을 따릅니다.
+- 기존 DB 볼륨을 사용하는 경우 아래 명령을 다시 실행해 ITS 카메라·실시간 탐지·이벤트 확인 컬럼과 캡처 테이블 반영, 기존 데이터는 유지
 
-### 2. Backend 실행
-
-프로젝트 루트에서 실행합니다.
+### Bash
 
 ```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/init.sql
+```
+
+### Windows CMD
+
+```cmd
+docker compose exec -T db sh -c "psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB" < sql\init.sql
+```
+
+## 2 영상 등록
+
+- 조장에게 받은 영상을 아래 파일명으로 `data/videos/`에 배치
+
+| 카메라 | 파일명 |
+| --- | --- |
+| 경북의성 | `경북의성.mp4` |
+| 청성 | `청성.mp4` |
+| 기도4교 | `기도4교.mp4` |
+| 단촌4터널 | `단촌4터널.mp4` |
+
+### Bash
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/seed.dev.sql
+```
+
+### Windows CMD
+
+```cmd
+docker compose exec -T db sh -c "psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB" < sql\seed.dev.sql
+```
+
+## 3 관리자 계정과 Backend
+
+- 새 터미널에서 실행
+- `npm run create-admin`은 SMS 설정·발송 내역 관리와 실시간 탐지 ON/OFF 사용 시 최초 한 번 실행, 대시보드·Test·이벤트 확인·CCTV 갱신에는 관리자 로그인 불필요
+- 생성 후 `.env`의 `ADMIN_INITIAL_PASSWORD` 값 삭제
+
+```text
 cd backend
 npm ci
+npm run create-admin
 npm run dev
 ```
 
-기본 주소는 `http://127.0.0.1:3000`이며, DB 연결에 성공해야 서버가 시작됩니다.
+- Backend 주소: `http://127.0.0.1:3000`
+- 상태 확인: `http://127.0.0.1:3000/api/health`, Backend의 `/`는 화면 경로가 없어 404 반환, 로컬 화면은 Frontend 실행 후 `http://127.0.0.1:5173` 접속
+- ITS 실영상 사용 시 루트 `.env`에 `ITS_CCTV_API_KEY=발급키` 설정 후 Backend 재시작
+- 대시보드의 CCTV 주소 갱신 버튼에서 로그인 없이 최초 목록 조회 또는 영상 주소 수동 갱신
+- 새 화재·연기는 유형별 팝업으로 표시, 지도에서 보기·확인 완료·나중에 확인 선택, 팝업 닫기와 Esc는 이벤트 확인 상태를 바꾸지 않음
+- Test 카메라를 선택한 뒤 `Test 분석 시작`을 누르면 로그인 없이 분석 실행, 화면에는 원본 영상을 재생하고 확정 탐지는 캡처로 기록
+- 최초 확정 후 같은 유형의 확정 탐지가 이어지면 영상 시간 기준 5초 간격으로 캡처 추가, 캡처를 선택하면 팝업으로 확대 표시
+- 기존 DB는 캡처 기능 사용 전 위 `sql/init.sql` 재적용 절차 실행 후 Backend 재시작, 캡처 테이블만 추가할 때는 `sql/003-event-captures.sql` 사용
+- Backend 재시작 시 실시간 AI 분석은 항상 OFF, `관리자 설정`에서 관리자 로그인 후 실시간 탐지 켜기·끄기 선택
+- 실시간 탐지를 꺼도 CCTV 영상 재생과 테스트 분석은 유지, 기본 작업자는 `ai/inference/live_runner.py`이며 `AI_LIVE_RUNNER_PATH`는 비워 둬도 됨
+- 실시간도 목표 5fps·최근 20프레임 중 16회·불 0.3/연기 0.5 적용, Backend 로그의 실제 추론 `analysis_fps`·결과 유효시간 내 처리 `usable_fps`·`dropped`·`timings`로 속도 확인
+- 영상 연결 중·영상 수신 실패·분석 지연을 구분하여 표시, 탐지 결과와 독립된 작업자 상태를 5초 간격으로 수신하므로 느린 추론이나 한 카메라 장애만으로 전체 AI를 재시작하지 않음
+- 추론 대기는 1초 이내 프레임만 선택하고 결과는 대기열 등록 후 최대 5초 이내만 사용, 0.4초 간격·순번 누락·약 4초 구간 검사는 유지하므로 CPU가 목표 속도를 못 맞추면 확정 탐지가 발생하지 않을 수 있음
+- 실시간 확정 탐지는 위치 계산을 기다리지 않고 먼저 전송, 위치는 계산 후 같은 이벤트에 보완
+- 실시간 위치는 고정 자세가 없어도 능선·DEM으로 자동 추정, 화각 미등록 시 기본 60° 사용, Backend 로그의 `location_ready`·`reason`·`warnings`·`retry_in_s`로 준비·실패·재시도 확인
+- 화재 문자: 기존 DB는 `sql/init.sql` 재실행, 사이드 메뉴 `관리자 설정`에서 관리자 로그인 후 카메라별 번호 설정과 발송 내역 확인
+- `.env.example`은 실제 발송용 `SMS_PROVIDER=solapi`로 설정, 로그만 확인하려면 `console`로 변경
+- `SMS_PROVIDER` 미설정 시에는 `console`로 동작하며 실제 발송 없이 Backend 로그와 발송 내역만 기록
+- 실제 발송은 [솔라피](https://solapi.com) 가입 후 `.env`에 `SMS_PROVIDER=solapi`, `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER` 설정, Backend 재시작
+- 가입 본인인증 번호는 발신번호로 자동 등록, 가입 시 300P 무료(SMS 건당 18P), 소진되면 충전 필요
 
-### 3. Frontend 실행
+## 4 Frontend
 
-별도 터미널을 열고 프로젝트 루트에서 실행합니다.
+- 다른 터미널에서 프로젝트 루트 기준으로 환경 파일 준비
+- 지도 사용 시 `frontend/.env.local`에 `VITE_NAVER_MAP_CLIENT_ID` 설정
+- 네이버 클라우드 Maps의 Web 서비스 URL에 접속 주소를 포트 없이 등록(`http://localhost`, `http://127.0.0.1`)
+- 등록하지 않은 주소로 접속하면 지도 인증이 실패하므로 등록한 주소로 접속
+
+### Bash
 
 ```bash
+test -f frontend/.env.local || cp frontend/.env.example frontend/.env.local
+```
+
+### Windows CMD
+
+```cmd
+if not exist "frontend\.env.local" copy "frontend\.env.example" "frontend\.env.local"
+```
+
+```text
 cd frontend
 npm ci
 npm run dev
 ```
 
-기본 주소는 `http://localhost:5173`입니다. `/api` 요청은 Backend로 전달됩니다.
-AI 실행·연동 절차는 아직 준비되지 않았으며, 요청 테스트는 [개발 환경 안내](docs/DEVELOPMENT.md#ai-json-로컬-수신-테스트)를 참고합니다.
+- 화면 주소: `http://127.0.0.1:5173`
+- Backend 없이 화면 예시만 볼 때 `frontend/.env.local`의 `VITE_DATA_SOURCE=mock`으로 변경 후 Frontend 재시작
 
-서버는 각 터미널에서 `Ctrl + C`로 종료합니다. DB 종료는 루트에서 `docker compose down`을 사용하며, 데이터를 유지하려면 `-v` 옵션을 사용하지 않습니다.
+## 종료
 
-## 팀 역할
+- Backend와 Frontend 터미널에서 `Ctrl + C`
+- 프로젝트 루트에서 `docker compose down`, DB 데이터는 유지
 
-| 담당자 | 역할 |
-| --- | --- |
-| 김경민 | YOLO 산불 탐지 모델 구축 및 화재 위치 추정 공동 연구·개발 |
-| 김형규 | 화재 위치 추정 공동 연구·개발, 관련 연구 검토 및 오차 분석 |
-| 유선우 | Backend, DB·ERD, REST API, AI 결과 관리, Frontend·SMS 연동 |
-| 채정인 | Vue 대시보드, Map API, 탐지 및 추정 위치 시각화 |
+## 문서
+
+- [API 명세](docs/API_SPEC.md) · [DB와 ERD](docs/DATABASE.md) · [시스템 아키텍처](docs/System_architecture.md) · [ADR](docs/ADR.md)
