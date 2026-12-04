@@ -5,6 +5,12 @@ export function hasCoordinates(location) {
 
 export function errorRangeDisplay(location) {
   const radius = location?.errorRadiusM
+  if (location?.warnings?.includes('FOV_DEFAULT_USED')) {
+    const label = '위치 신뢰 낮음 (화각 미보정)'
+    if (!Number.isFinite(radius) || radius < 0) return { mode: 'low-confidence', label }
+    const radiusLabel = new Intl.NumberFormat('ko-KR').format(radius)
+    return { mode: 'low-confidence', radiusM: radius >= 1000 ? 500 : radius, label: `${label} · 추정 오차 반경 ${radiusLabel} m` }
+  }
   if (!Number.isFinite(radius) || radius < 0) return { mode: 'unknown', label: '오차 범위 미산출' }
   if (radius >= 1000) return {
     mode: 'low-confidence', radiusM: 500,
@@ -79,7 +85,7 @@ export function createNaverScene(maps, map, onCameraSelect) {
       const range = errorRangeDisplay(fire)
       const lowConfidence = range.mode === 'low-confidence'
       // 큰 오차는 실제 값과 구분되는 500m 점선 참고 표시로 제한한다.
-      if (range.mode !== 'unknown') {
+      if (Number.isFinite(range.radiusM)) {
         overlays.push(new maps.Circle({
           map, center: position(fire), radius: range.radiusM,
           strokeColor: lowConfidence ? '#f6bd4a' : '#e0402e', strokeOpacity: 1, strokeWeight: 2,

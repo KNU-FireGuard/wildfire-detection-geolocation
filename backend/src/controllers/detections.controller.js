@@ -37,8 +37,8 @@ async function receiveDetection(req, res) {
   const confidence = detection.detection.confidence;
   const location = detection.location_estimation;
   const coordinates = location
-    ? [location.latitude, location.longitude, location.error_range_m]
-    : [null, null, null];
+    ? [location.latitude, location.longitude, location.error_range_m, location.warnings ?? []]
+    : [null, null, null, []];
   const eventId = run.eventIdsByClass.get(className);
   // 마지막 탐지 후 30분이 지난 이벤트는 갱신하지 않고 새 이벤트로 만듭니다.
   let updated = false;
@@ -49,6 +49,7 @@ async function receiveDetection(req, res) {
           estimated_latitude = COALESCE($3, estimated_latitude),
           estimated_longitude = COALESCE($4, estimated_longitude),
           error_range_m = CASE WHEN $3 IS NULL THEN error_range_m ELSE $5 END,
+          location_warnings = CASE WHEN $3 IS NULL THEN location_warnings ELSE $6 END,
           updated_at = CURRENT_TIMESTAMP
       WHERE id = $1 AND ${lastDetectedSql()} > CURRENT_TIMESTAMP - ${WINDOW}
       RETURNING id
@@ -61,8 +62,8 @@ async function receiveDetection(req, res) {
     const { rows } = await pool.query(`
       INSERT INTO detection_events
         (video_id, camera_id, class, started_at, ended_at, max_confidence,
-         estimated_latitude, estimated_longitude, error_range_m)
-      VALUES ($1, $2, $3, CURRENT_TIMESTAMP, NULL, $4, $5, $6, $7)
+         estimated_latitude, estimated_longitude, error_range_m, location_warnings)
+      VALUES ($1, $2, $3, CURRENT_TIMESTAMP, NULL, $4, $5, $6, $7, $8)
       RETURNING id
     `, [run.video_id, run.video_id ? null : run.camera_id, className, confidence, ...coordinates]);
     run.eventIdsByClass.set(className, rows[0].id);

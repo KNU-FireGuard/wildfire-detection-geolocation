@@ -228,12 +228,12 @@ test('실시간 탐지를 위치 없이 먼저 저장한 뒤 같은 실행의 �
     const before = queryCalls.length;
     assert.equal((await postDetection(body)).status, 202);
     assert.equal(alerts.length, 1, '위치 계산을 기다리지 않고 화재 알림을 요청한다');
-    const location = { latitude: 36.4, longitude: 128.6, error_range_m: 100 };
+    const location = { latitude: 36.4, longitude: 128.6, error_range_m: 100, warnings: ['FOV_DEFAULT_USED'] };
     assert.equal((await postDetection({ ...body, location_estimation: location })).status, 202);
     const calls = queryCalls.slice(before);
     assert.equal(calls.filter(call => /INSERT INTO detection_events/.test(call.sql)).length, 1);
     const update = calls.find(call => /UPDATE detection_events/.test(call.sql));
-    assert.deepEqual(update.params.slice(2), [36.4, 128.6, 100]);
+    assert.deepEqual(update.params.slice(2), [36.4, 128.6, 100, ['FOV_DEFAULT_USED']]);
     assert.equal(alerts.length, 1, '위치 보완은 추가 문자를 요청하지 않는다');
   });
 });
@@ -289,4 +289,16 @@ test('30분 안에 계속 오는 탐지는 기존 이벤트를 갱신하고 문�
     assert.ok(!queryCalls.slice(before).some(call => /INSERT INTO detection_events/.test(call.sql)));
     assert.equal(alerts.length, 1);
   });
+});
+
+test('위치 경고는 문자열 배열로 검증한다', () => {
+  const { validateDetection } = require('../src/validators/detections.validator');
+  const location = { latitude: 36, longitude: 128, error_range_m: null };
+  for (const warnings of [[], ['FOV_DEFAULT_USED'], undefined]) {
+    assert.deepEqual(validateDetection({ ...payload, location_estimation: { ...location, warnings } }), []);
+  }
+  for (const warnings of [null, 'FOV_DEFAULT_USED', [1], [' ']]) {
+    assert.equal(validateDetection({ ...payload, location_estimation: { ...location, warnings } })[0]?.field,
+      'location_estimation.warnings');
+  }
 });

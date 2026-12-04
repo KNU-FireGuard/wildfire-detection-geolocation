@@ -51,6 +51,7 @@ erDiagram
         double_precision estimated_latitude
         double_precision estimated_longitude
         double_precision error_range_m
+        text_array location_warnings
         timestamptz acknowledged_at
         timestamptz created_at
         timestamptz updated_at
@@ -157,6 +158,7 @@ erDiagram
 | `max_confidence` | 필수 | 0~1 |
 | `estimated_latitude`, `estimated_longitude` | 선택 | 위도 -90~90, 경도 -180~180, 함께 값 또는 함께 `NULL` |
 | `error_range_m` | 선택 | 0 이상의 유한한 수, 위치 좌표가 없으면 `NULL` |
+| `location_warnings` | 필수 | 위치 추정 경고 문자열 배열, 기본값 빈 배열 |
 | `acknowledged_at` | 선택 | 운영자가 확인한 시각, `NULL`이면 확인 대기, 처음 확인할 때만 기록 |
 | `created_at`, `updated_at` | 자동 | `updated_at`은 탐지 갱신 시 Backend가 갱신, 진행 중 이벤트에서는 마지막 탐지 시각, 확인 시에는 갱신하지 않음 |
 

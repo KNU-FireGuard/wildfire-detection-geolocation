@@ -82,6 +82,12 @@ test('Camera/Event를 API 필드에서 UI 모델로 분리하고 숫자 ID를 �
   assert.ok(!('cameraName' in events[0]) && !('cameraLatitude' in events[0]))
 })
 
+test('이벤트 조회의 위치 경고를 추정 위치에 전달한다', async () => {
+  globalThis.fetch = async () => page([{ ...rawEvent, location_warnings: ['FOV_DEFAULT_USED'] }])
+  const [event] = await fetchEvents()
+  assert.deepEqual(event.estimatedLocation.warnings, ['FOV_DEFAULT_USED'])
+})
+
 test('null 카메라, null 좌표, null 오차 반경을 0이나 임시 정보로 바꾸지 않는다', async () => {
   globalThis.fetch = async url => page(url.startsWith('/api/cameras')
     ? [{ ...rawCamera, latitude: null, longitude: null }]

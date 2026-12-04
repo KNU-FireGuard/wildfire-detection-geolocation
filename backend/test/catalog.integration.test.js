@@ -38,6 +38,7 @@ test('PostgreSQL: catalog queries and initial admin insert', {
         (1, 'fire', '2026-10-01T09:00:00+09:00', '2026-10-01T09:01:00+09:00', 0.9, 35.2, 128.2, 50),
         (2, 'smoke', '2026-10-02T09:00:00+09:00', NULL, 0.8, NULL, NULL, NULL),
         (1, 'fire', '2026-10-02T09:00:00+09:00', NULL, 0.95, 35.3, 128.3, 30);
+      UPDATE detection_events SET location_warnings = ARRAY['FOV_DEFAULT_USED'] WHERE id = 1;
     `);
 
     // API SQL도 같은 연결을 사용해 세션 내 임시 테이블만 조회합니다.
@@ -74,6 +75,8 @@ test('PostgreSQL: catalog queries and initial admin insert', {
     assert.equal(events.items[1].ended_at, null);
     assert.equal(events.items[2].started_at, '2026-10-01T00:00:00.000Z');
     assert.equal(events.items[2].max_confidence, 0.9);
+    assert.deepEqual(events.items[2].location_warnings, ['FOV_DEFAULT_USED']);
+    assert.deepEqual(events.items[1].location_warnings, []);
     const page = await get('/api/events?limit=1&offset=1');
     assert.deepEqual(page, { items: [events.items[1]], limit: 1, offset: 1 });
     const empty = await get('/api/events?offset=3');
@@ -89,6 +92,32 @@ test('PostgreSQL: catalog queries and initial admin insert', {
     const liveDetail = await get(`/api/events/${liveEvent.rows[0].id}`);
     assert.equal(liveDetail.item.camera_id, 2);
     assert.equal(liveDetail.item.video_id, null);
+
+    process.env.AI_CALLBACK_TOKEN = 'catalog-integration-ai-token-32-bytes';
+    const { createRun } = require('../src/services/run-manager');
+    const run = createRun({ cameraId: 2, videoId: null });
+    const postDetection = async location => {
+      const response = await fetch(base + '/api/detections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-AI-Token': process.env.AI_CALLBACK_TOKEN },
+        body: JSON.stringify({
+          run_id: run.id,
+          camera_id: 2,
+          detection: { class: 'smoke', confidence: 0.9, bbox: { x1: 1, y1: 1, x2: 2, y2: 2 } },
+          location_estimation: location,
+        }),
+      });
+      assert.equal(response.status, 202, await response.text());
+    };
+    const location = { latitude: 35.2, longitude: 128.2, error_range_m: null };
+    await postDetection({ ...location, warnings: ['FOV_DEFAULT_USED'] });
+    const eventUrl = `/api/events/${run.eventIdsByClass.get('smoke')}`;
+    assert.deepEqual((await get(eventUrl)).item.location_warnings, ['FOV_DEFAULT_USED']);
+    await postDetection(null);
+    assert.deepEqual((await get(eventUrl)).item.location_warnings, ['FOV_DEFAULT_USED']);
+    await postDetection(location);
+    assert.deepEqual((await get(eventUrl)).item.location_warnings, []);
+
 
     await client.query("INSERT INTO cameras (name, source_type) VALUES ('경북의성', 'live')");
     // 이미 등록된 영상 행은 재사용되어야 하며 중복 행이 생기면 안 됨
