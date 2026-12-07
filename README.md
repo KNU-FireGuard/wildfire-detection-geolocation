@@ -140,6 +140,8 @@ python -m pip install -r ai/requirements.txt
 | 기도4교 | `기도4교.mp4` |
 | 단촌4터널 | `단촌4터널.mp4` |
 
+아래 시드 명령은 로컬 데모 DB에서만 실행
+
 #### macOS·Linux / Git Bash
 
 ```bash
