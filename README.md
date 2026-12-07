@@ -6,10 +6,10 @@ FireGuard는 고속도로 CCTV 영상에서 산불 의심 징후인 불과 연�
 
 | 팀원 | 담당 |
 | --- | --- |
-| 김경민 | AI 모델 학습 |
-| 김형규 | 위치 추정 알고리즘 |
-| 유선우 | 백엔드 · 시스템 연동 · 서버 배포 |
-| 채정인 | 프런트엔드 |
+| 김경민 | AI Model Training |
+| 김형규 | Geolocation Algorithm Development |
+| 유선우 | Backend Development · Server Deployment |
+| 채정인 | Frontend Development |
 
 ## 실행 안내
 
