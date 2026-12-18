@@ -1,0 +1,25 @@
+{
+  "model": "exp10_imgsz_960",
+  "model_architecture": "YOLO26n",
+  "weight": "ai/weights/yolo26s_cloud_resolution_960/weights/best.pt",
+  "sahi_config": {
+    "name": "sahi_640_overlap020",
+    "slice_height": 640,
+    "slice_width": 640,
+    "overlap_height_ratio": 0.2,
+    "overlap_width_ratio": 0.2
+  },
+  "confidence": 0.25,
+  "device": "cuda:0",
+  "source_images": "data/working/dataset/청성2/images",
+  "total_images": 120,
+  "successful_images": 120,
+  "failed_images": [],
+  "predicted_objects_by_class": {
+    "smoke": 120
+  },
+  "mean_confidence": 0.9565222869316737,
+  "predictions": "predictions.jsonl",
+  "visual_sample": "preview_000001.png",
+  "provenance_note": "Input images are not included in this repository. The archived run arguments point to an unavailable Linux guest path; the checkpoint reference is normalized to its repository path."
+}
