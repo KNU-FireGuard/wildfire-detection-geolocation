@@ -32,3 +32,12 @@
 - `yolo26n_roboflow_cctv`는 기록된 검증 지표가 낮아 결과 확인 필요
 - `.pt` 파일은 Git LFS로 관리하므로 저장소를 내려받을 때 Git LFS 설치 필요
 - `epoch*.pt`와 `last.pt`는 이어 학습·시점 비교를 위한 체크포인트이며, 추론에는 보통 `best.pt` 사용
+
+## YOLO26n augmentation 실험
+
+- `yolo26s_{profile}`: smoke·fire 2-class 실험
+- `yolo26s_cloud_{profile}`: smoke·fire·cloud 3-class 실험
+- 각 실험은 `best.pt`, `last.pt`, 실행 인자, 지표 CSV와 학습 결과 그래프를 포함
+- 정확한 run 지표는 `../reports/new2_detection_experiments.md` 참고
+- 모델 이름과 실행 인자는 원래 기록을 기준으로 정리했으며, 원본 data.yaml과 split manifest가 없어 서로 다른 class 구성을 직접 비교할 수 없음
+- `.pt`는 Git LFS로 관리

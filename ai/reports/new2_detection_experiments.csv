@@ -1,0 +1,21 @@
+﻿experiment,model,classes,variant,epochs_logged,best_epoch,best_precision,best_recall,best_map50,best_map50_95,best_weight_present,last_weight_present,recorded_data_path,artifact_dir
+exp01_baseline,YOLO26n,"smoke, fire",baseline,47,32,0.52772,0.49055,0.4766,0.25845,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_baseline
+exp01_baseline,YOLO26n,"smoke, fire, cloud",baseline,100,83,0.92717,0.94059,0.93896,0.90939,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_baseline
+exp02_mosaic_off,YOLO26n,"smoke, fire, cloud",mosaic-disabled,100,99,0.92557,0.94283,0.94176,0.90786,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_mosaic_disabled
+exp02_mosaic_off,YOLO26n,"smoke, fire",mosaic-disabled,36,21,0.51749,0.46801,0.47698,0.25888,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_mosaic_disabled
+exp03_mixup_010,YOLO26n,"smoke, fire, cloud",mixup-010,100,84,0.93834,0.92608,0.93809,0.89994,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_mixup_010
+exp03_mixup_010,YOLO26n,"smoke, fire",mixup-010,43,28,0.5541,0.49048,0.50007,0.26944,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_mixup_010
+exp04_hsv_change,YOLO26n,"smoke, fire, cloud",hsv-adjusted,100,82,0.92012,0.94444,0.94146,0.91055,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_hsv_adjusted
+exp04_hsv_change,YOLO26n,"smoke, fire",hsv-adjusted,50,35,0.5404,0.48997,0.48172,0.26409,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_hsv_adjusted
+exp05_rotation_5deg,YOLO26n,"smoke, fire, cloud",rotation-5deg,100,88,0.95174,0.91256,0.93567,0.9054,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_rotation_5deg
+exp05_rotation_5deg,YOLO26n,"smoke, fire",rotation-5deg,50,41,0.52125,0.52214,0.48925,0.26439,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_rotation_5deg
+exp06_translate_015,YOLO26n,"smoke, fire, cloud",translation-015,100,88,0.92663,0.94192,0.93867,0.90833,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_translation_015
+exp06_translate_015,YOLO26n,"smoke, fire",translation-015,44,29,0.5376,0.48176,0.489,0.2644,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_translation_015
+exp07_scale_070,YOLO26n,"smoke, fire, cloud",scale-070,100,89,0.94837,0.91761,0.93911,0.90227,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_scale_070
+exp07_scale_070,YOLO26n,"smoke, fire",scale-070,50,35,0.55525,0.49325,0.49739,0.27039,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_scale_070
+exp08_horizontal_flip_off,YOLO26n,"smoke, fire, cloud",horizontal-flip-disabled,100,81,0.9276,0.92723,0.93765,0.91373,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_horizontal_flip_disabled
+exp08_horizontal_flip_off,YOLO26n,"smoke, fire",horizontal-flip-disabled,50,49,0.52271,0.49581,0.46175,0.2554,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_horizontal_flip_disabled
+exp09_close_mosaic_15,YOLO26n,"smoke, fire",close-mosaic-15,50,37,0.54723,0.4709,0.47038,0.25869,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_close_mosaic_15
+exp09_close_mosaic_15,YOLO26n,"smoke, fire, cloud",close-mosaic-15,100,82,0.93464,0.93697,0.94029,0.90912,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_close_mosaic_15
+exp10_imgsz_960,YOLO26n,"smoke, fire, cloud",resolution-960,100,89,0.94158,0.92607,0.9387,0.90997,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_cloud_resolution_960
+exp10_imgsz_960,YOLO26n,"smoke, fire",resolution-960,50,48,0.54036,0.49717,0.46686,0.25424,True,True,/home/guest/fire_project/ai/data.yaml,ai/weights/yolo26s_resolution_960
