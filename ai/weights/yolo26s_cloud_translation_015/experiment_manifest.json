@@ -1,0 +1,40 @@
+{
+  "model": "YOLO26n",
+  "classes": [
+    "smoke",
+    "fire",
+    "cloud"
+  ],
+  "experiment": "exp06_translate_015",
+  "variant": "translation-015",
+  "source_folder": "yolo26s_cloud_exp06_translate_015",
+  "source_run_name": "yolo26n_cloud_exp06_translate_015",
+  "training_epochs": 100,
+  "image_size": 640,
+  "augmentation": {
+    "mosaic": "1.0",
+    "mixup": "0.0",
+    "hsv_h": "0.015",
+    "hsv_s": "0.7",
+    "hsv_v": "0.4",
+    "degrees": "0.0",
+    "translate": "0.15",
+    "scale": "0.5",
+    "fliplr": "0.5",
+    "close_mosaic": "10",
+    "imgsz": "640"
+  },
+  "recorded_data_path": "/home/guest/fire_project/ai/data.yaml",
+  "recorded_output_path": "/home/guest/fire_project/ai/runs/new/yolo26n_cloud_exp06_translate_015",
+  "archived_info": {
+    "class": "cloud 포함 data.yaml 전체 클래스",
+    "augmentation": {
+      "translate": 0.15
+    }
+  },
+  "checkpoints": {
+    "best": "ai/weights/yolo26s_cloud_translation_015/weights/best.pt",
+    "last": "ai/weights/yolo26s_cloud_translation_015/weights/last.pt"
+  },
+  "provenance_note": "The run arguments are preserved as recorded. Original data YAML and split manifest were not included with the run artifacts."
+}

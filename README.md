@@ -1,80 +1,68 @@
 # FireGuard AI
 
-CCTV·영상 기반 산불 탐지 및 화재 위치 추정 모니터링 프로젝트입니다.
+고속도로 CCTV 영상에서 불·연기를 탐지하고, 영상의 산 능선과 지형 데이터를 이용해 추정 화점의 위경도를 계산하는 산불 감지·관제 시스템입니다. 관제 화면에서 실시간 영상, 추정 화점과 오차 범위, 탐지 이력을 확인할 수 있습니다.
 
-YOLO로 화재·연기를 탐지하고, 영상 정보를 기반으로 화점 좌표를 추정해 지도에 표시하는 시스템을 목표로 합니다. 핵심 연구 주제는 위치 추정의 정확도 향상과 오차 분석입니다.
-초기 입력은 제공된 녹화 영상이며, 실시간 CCTV는 접근 가능 여부에 따라 추가합니다.
+## 프로젝트 결과물
 
-## 현재 상태
-
-| 영역 | 구현된 내용 | 다음 작업 |
-| --- | --- | --- |
-| AI | YOLO26n 학습 결과 및 가중치 보관 | 위치 추정 연구·개발 및 Backend 연동 |
-| Backend | DB 연결 검증, `POST /api/detections` 수신·입력값 검사 | 인증, 이벤트 처리·DB 저장, 조회 API |
-| DB | PostgreSQL 개발 실행 설정, 카메라·영상·이벤트 초기 스키마 | 저장 로직 연동 및 스키마 구체화 |
-| Frontend | Vue 기본 화면, Vite `/api` 프록시 | 지도·이벤트 목록·API 연동 |
-
-현재 탐지 결과 API의 성공 응답은 수신 확인이며, DB 저장 완료를 의미하지 않습니다.
-AI 요청 JSON의 기본 형식은 합의했으며, 상세 규칙과 Frontend 응답 형식은 협의 중입니다.
-
-## 문서
-
-- [시스템 아키텍처](docs/System_architecture.md): 시스템 흐름도, 구성요소, DB 설계 및 배포 계획
-- [개발 환경 안내](docs/DEVELOPMENT.md): 설치·실행, 기존 DB 초기화, DB 변경 및 로컬 API 테스트
-- [API 명세서](docs/API_SPEC.md): API 목록, AI 요청·응답 및 검증 규칙
-- [AI 학습 결과](ai/README.md): 모델 설정 및 학습 성능
-- [협업 규칙](.github/CONTRIBUTING.md): 브랜치, 커밋 및 코드 리뷰 규칙
+- [시연 영상](https://www.youtube.com/watch?v=vGABZcVykUE)
+- UCWIT 학술대회 채택 — 「산불 발화 위치 추정을 위한 고속도로 CCTV의 능선 정합 자세 추정과 화각 보정」
 
 ## 기술 스택
 
-| 영역 | 기술 |
+| Category | Technologies & Methods |
 | --- | --- |
+| Frontend | Vue 3, Vite |
 | Backend | Node.js, Express |
-| DB | PostgreSQL, Docker Compose |
-| Frontend | JavaScript, Vue 3, Vite |
-| AI | Python, YOLO; 필요 시 OpenCV |
-| 배포 계획 | Nginx |
+| Database | PostgreSQL |
+| AI Detection | Python, YOLO26s, OpenCV |
+| Geolocation Algorithms | Skyline Matching, DEM-based Ray Casting |
+| External Integrations | ITS CCTV API, NAVER Maps API, SOLAPI SMS API |
+| Deployment | Docker Compose, Nginx, Tailscale |
 
-## 폴더 구조
+## 로컬 실행
 
-```text
-wildfire-detection-geolocation/
-├── .github/             # 협업 규칙 및 이슈·PR 템플릿
-├── docs/                # 아키텍처·개발 안내·API 명세서
-├── backend/             # Express API 서버
-├── frontend/            # Vue 모니터링 화면
-├── ai/                  # AI 학습 결과 및 탐지·위치 추정 관련 파일
-├── sql/                 # DB 초기 스키마 및 변경 SQL
-├── data/                # 로컬 영상·데이터 (실제 파일은 Git 제외)
-├── docker-compose.yml   # 개발용 PostgreSQL
-├── .env.example         # 환경변수 예시
-└── README.md
-```
+이 절의 명령은 저장소 루트 기준입니다.
 
-## 빠른 시작
+- Node.js `^20.19.0 || >=22.12.0`, npm, Docker Compose
 
-Node.js·npm과 Docker Compose가 필요합니다. Docker를 실행한 뒤 프로젝트 루트에서 진행합니다.
+### 1. 환경변수
 
-### 1. 환경변수 및 DB 준비
-
-`.env`가 없다면 예시를 복사하고 `DB_PASSWORD`를 로컬 개발용 비밀번호로 변경합니다.
+#### macOS·Linux / Git Bash
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
-기존 `.env`가 있다면 유지하고 설정을 확인합니다. DB를 실행합니다.
+#### Windows CMD
+
+```cmd
+if not exist ".env" copy ".env.example" ".env"
+```
+
+- `DB_PASSWORD`를 입력하고, `JWT_SECRET`과 `AI_CALLBACK_TOKEN`을 각각 32바이트 이상의 임의 문자열로 설정
+- 로컬 문자 테스트는 `SMS_PROVIDER=console`로 설정(로그만 기록)
+
+### 2. 데이터베이스
 
 ```bash
 docker compose up -d db
-docker compose ps
 ```
 
-빈 DB 볼륨은 `sql/init.sql`로 자동 초기화됩니다. 기존 볼륨에 테이블이 없다면 [기존 DB 적용 방법](docs/DEVELOPMENT.md#이미-실행했던-db에-최초-적용)을 따릅니다.
+기존 DB 볼륨은 `sql/init.sql`을 재적용해 스키마를 갱신합니다. `sql/seed.dev.sql`은 테스트 영상 데이터 등록에 사용합니다.
 
-### 2. Backend 실행
+#### macOS·Linux / Git Bash
 
-프로젝트 루트에서 실행합니다.
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/init.sql
+```
+
+#### Windows CMD
+
+```cmd
+docker compose exec -T db sh -c "psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB" < sql\init.sql
+```
+
+### 3. 백엔드
 
 ```bash
 cd backend
@@ -82,28 +70,114 @@ npm ci
 npm run dev
 ```
 
-기본 주소는 `http://127.0.0.1:3000`이며, DB 연결에 성공해야 서버가 시작됩니다.
+- 상태 확인: `http://127.0.0.1:3000/api/health`
 
-### 3. Frontend 실행
+### 4. 프런트엔드
 
-별도 터미널을 열고 프로젝트 루트에서 실행합니다.
+- 백엔드를 실행한 상태에서 새 터미널을 열고 저장소 루트에서 실행
+- 지도를 사용하려면 `frontend/.env.local`에 `VITE_NAVER_MAP_CLIENT_ID`를 설정하고 네이버 클라우드 Maps에 Web 서비스 URL 등록(포트 제외, 예: `http://127.0.0.1`)
+
+#### macOS·Linux / Git Bash
 
 ```bash
+test -f frontend/.env.local || cp frontend/.env.example frontend/.env.local
+```
+
+#### Windows CMD
+
+```cmd
+if not exist "frontend\.env.local" copy "frontend\.env.example" "frontend\.env.local"
+```
+
+```text
 cd frontend
 npm ci
 npm run dev
 ```
 
-기본 주소는 `http://localhost:5173`입니다. `/api` 요청은 Backend로 전달됩니다.
-AI 실행·연동 절차는 아직 준비되지 않았으며, 요청 테스트는 [개발 환경 안내](docs/DEVELOPMENT.md#ai-json-로컬-수신-테스트)를 참고합니다.
+- 화면 주소: `http://127.0.0.1:5173`
+- Backend 없이 화면 예시만 볼 때 `frontend/.env.local`의 `VITE_DATA_SOURCE=mock`으로 변경 후 Frontend 재시작
 
-서버는 각 터미널에서 `Ctrl + C`로 종료합니다. DB 종료는 루트에서 `docker compose down`을 사용하며, 데이터를 유지하려면 `-v` 옵션을 사용하지 않습니다.
+### 종료
 
-## 팀 역할
+- 백엔드와 프런트엔드 터미널에서 `Ctrl + C`
+- 프로젝트 루트에서 `docker compose down` 실행 시 DB 볼륨 유지
 
-| 담당자 | 역할 |
+## 기능별 설정
+
+### AI 분석 준비
+
+- Python 3.11과 pip 권장
+- [Git LFS](https://git-lfs.com) 설치 후 `git lfs install` 및 `git lfs pull` 실행
+
+- AI 모델은 기본값 `ai/weights/yolo26s_final/weights/best.pt`를 사용, 다른 가중치를 쓰려면 `.env`에 `AI_MODEL_PATH`(저장소 루트 기준 경로) 설정
+
+#### macOS·Linux / Git Bash
+
+```bash
+python3 --version
+python3 -m pip install -r ai/requirements.txt
+```
+
+#### Windows CMD
+
+```cmd
+python --version
+python -m pip install -r ai/requirements.txt
+```
+
+- 가상환경을 쓰는 경우 루트 `.env`의 `PYTHON_EXECUTABLE`에 패키지를 설치한 Python의 절대 경로를 지정하고 백엔드 재시작
+- 경로 확인: macOS·Linux는 `python3 -c "import sys; print(sys.executable)"`, Windows는 `python -c "import sys; print(sys.executable)"`
+
+### 테스트 영상 데모
+
+- [AI 분석 준비](#ai-분석-준비)를 마친 뒤, 팀에서 공유받은 테스트 영상을 아래 파일명으로 `data/videos/`에 배치
+
+| 카메라 | 파일명 |
 | --- | --- |
-| 김경민 | YOLO 산불 탐지 모델 구축 및 화재 위치 추정 공동 연구·개발 |
-| 김형규 | 화재 위치 추정 공동 연구·개발, 관련 연구 검토 및 오차 분석 |
-| 유선우 | Backend, DB·ERD, REST API, AI 결과 관리, Frontend·SMS 연동 |
-| 채정인 | Vue 대시보드, Map API, 탐지 및 추정 위치 시각화 |
+| 경북의성 | `경북의성.mp4` |
+| 청성 | `청성.mp4` |
+| 기도4교 | `기도4교.mp4` |
+| 단촌4터널 | `단촌4터널.mp4` |
+
+아래 시드 명령은 로컬 데모 DB에서만 실행
+
+#### macOS·Linux / Git Bash
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/seed.dev.sql
+```
+
+#### Windows CMD
+
+```cmd
+docker compose exec -T db sh -c "psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB" < sql\seed.dev.sql
+```
+
+관제 화면에서 테스트 카메라를 선택하고 **Test 분석 시작**을 누르면 원본 영상과 탐지 캡처를 확인할 수 있습니다.
+
+### 실시간 ITS CCTV
+
+- 루트 `.env`에 `ITS_CCTV_API_KEY`를 설정하고 백엔드 재시작
+- 관제 화면에서 **CCTV 주소 갱신**
+- 실시간 AI 탐지는 [AI 분석 준비](#ai-분석-준비) 후 관리자 설정에서 켜기·끄기 가능(백엔드 시작 시 꺼짐)
+
+### 관리자 계정 및 문자 알림
+
+- 실시간 탐지 제어와 문자 설정이 필요하면 루트 `.env`에 `ADMIN_USERNAME`과 `ADMIN_INITIAL_PASSWORD`(12자 이상)를 설정하고 `backend/`에서 `npm run create-admin`을 최초 한 번 실행
+- 계정 생성 후 `.env`에서 `ADMIN_INITIAL_PASSWORD` 값 제거
+- 실제 문자 발송은 `SMS_PROVIDER=solapi`, `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER`를 설정하고 백엔드를 재시작한 뒤 관리자 설정에서 카메라별 수신 번호 등록
+
+## 기술 문서
+
+- [회사 서버 배포](deploy/README.md) · [위치 추정 설계](docs/RayCasting_DEM_Architecture.md)
+- [API 명세](docs/API_SPEC.md) · [DB와 ERD](docs/DATABASE.md) · [시스템 아키텍처](docs/System_architecture.md) · [ADR](docs/ADR.md)
+
+## 팀원별 담당
+
+| 팀원 | 담당 |
+| --- | --- |
+| 김경민 | AI Model Training |
+| 김형규 | Geolocation Algorithm Development |
+| 유선우 | Backend Development · Server Deployment |
+| 채정인 | Frontend Development |

@@ -1,0 +1,40 @@
+{
+  "model": "YOLO26n",
+  "classes": [
+    "smoke",
+    "fire",
+    "cloud"
+  ],
+  "experiment": "exp05_rotation_5deg",
+  "variant": "rotation-5deg",
+  "source_folder": "yolo26s_cloud_exp05_rotation_5deg",
+  "source_run_name": "yolo26n_cloud_exp05_rotation_5deg",
+  "training_epochs": 100,
+  "image_size": 640,
+  "augmentation": {
+    "mosaic": "1.0",
+    "mixup": "0.0",
+    "hsv_h": "0.015",
+    "hsv_s": "0.7",
+    "hsv_v": "0.4",
+    "degrees": "5.0",
+    "translate": "0.1",
+    "scale": "0.5",
+    "fliplr": "0.5",
+    "close_mosaic": "10",
+    "imgsz": "640"
+  },
+  "recorded_data_path": "/home/guest/fire_project/ai/data.yaml",
+  "recorded_output_path": "/home/guest/fire_project/ai/runs/new/yolo26n_cloud_exp05_rotation_5deg",
+  "archived_info": {
+    "class": "cloud 포함 data.yaml 전체 클래스",
+    "augmentation": {
+      "degrees": 5.0
+    }
+  },
+  "checkpoints": {
+    "best": "ai/weights/yolo26s_cloud_rotation_5deg/weights/best.pt",
+    "last": "ai/weights/yolo26s_cloud_rotation_5deg/weights/last.pt"
+  },
+  "provenance_note": "The run arguments are preserved as recorded. Original data YAML and split manifest were not included with the run artifacts."
+}
