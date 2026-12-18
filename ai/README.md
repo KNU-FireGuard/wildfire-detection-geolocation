@@ -18,6 +18,16 @@
 - 학습 당시 데이터셋 설정 경로: `/home/guest/fire_project/ai/data.yaml`
 - 위 경로는 학습 환경의 경로이며 현재 프로젝트의 실행 파일 경로가 아님
 
+## 추가 학습 실험
+
+- YOLO26n smoke·fire 2-class와 smoke·fire·cloud 3-class의 augmentation 실험 20개를 `weights/`에 보관
+- 실험별 validation 지표는 `reports/new2_detection_experiments.md`와 CSV에 정리
+- 학습 재현 코드는 `train_detection_experiment.py`, profile은 `config/augmentation_study_profiles.json`
+- 기존 inference 기본 모델은 유지, 새 체크포인트는 비교·연구용으로만 추가
+- 실행 인자에는 이전 학습 환경의 경로가 남아 있고 데이터 YAML과 split manifest는 저장소에 포함되지 않음
+
+학습과 SAHI 결과 안내: [AI 학습·추론 실험](../docs/AI_TRAINING_EXPERIMENTS.md)
+
 ## 50 epoch 학습 결과
 
 | 지표 | 값 |
