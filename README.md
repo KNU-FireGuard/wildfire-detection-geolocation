@@ -7,6 +7,10 @@
 - [시연 영상](https://www.youtube.com/watch?v=vGABZcVykUE)
 - UCWIT 학술대회 채택 — [「산불 발화 위치 추정을 위한 고속도로 CCTV의 능선 정합 자세 추정과 화각 보정」](docs/papers/FireGuard_UCWIT_publication.docx)
 
+## 회의 내용
+
+- [멘토링 내역](docs/meetings/mentor-meetings-2026.docx)
+
 ## 기술 스택
 
 | Category | Technologies & Methods |
