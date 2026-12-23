@@ -1,0 +1,32 @@
+{
+  "baseline": {},
+  "mosaic_disabled": {
+    "mosaic": 0.0
+  },
+  "mixup_010": {
+    "mixup": 0.1
+  },
+  "hsv_adjusted": {
+    "hsv_h": 0.03,
+    "hsv_s": 0.6,
+    "hsv_v": 0.5
+  },
+  "rotation_5deg": {
+    "degrees": 5.0
+  },
+  "translation_015": {
+    "translate": 0.15
+  },
+  "scale_070": {
+    "scale": 0.7
+  },
+  "horizontal_flip_disabled": {
+    "fliplr": 0.0
+  },
+  "close_mosaic_15": {
+    "close_mosaic": 15
+  },
+  "resolution_960": {
+    "imgsz": 960
+  }
+}

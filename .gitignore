@@ -1,8 +1,14 @@
 # 환경변수
 .env
+deploy/.env
+frontend/.env.local
+frontend/.env.*.local
 
 # 실제 데이터 제외
 data/*
+!data/videos/
+data/videos/*
+!data/videos/.gitkeep
 
 # npm으로 설치한 라이브러리 폴더 및 빌드 결과물은 Git에서 제외
 # package.json과 package-lock.json은 공유하고, 각자 npm ci로 설치
@@ -11,3 +17,13 @@ dist/
 
 # macOS 파일
 .DS_Store
+
+# Python 실행 캐시
+__pycache__/
+*.pyc
+
+# AI DEM 타일 캐시 (실행 시 자동 다운로드)
+ai/.dem_cache/
+
+# 카메라 위치별 DEM 격자 캐시 (실행 시 자동 생성, 저장소에는 가창 기본 격자만 포함)
+ai/dem_*.npz
