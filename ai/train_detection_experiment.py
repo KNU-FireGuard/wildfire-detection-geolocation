@@ -6,8 +6,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from ultralytics import YOLO
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PROFILE_PATH = PROJECT_ROOT / "ai" / "config" / "augmentation_study_profiles.json"
@@ -58,7 +56,8 @@ def build_recipe(args: argparse.Namespace, profile: dict[str, Any], data_path: P
         "profile": args.profile,
         "augmentation": profile,
         "epochs": args.epochs,
-        "imgsz": args.imgsz,
+        # 프로필이 정한 값(예: resolution_960)이 있으면 실제 학습에 쓴 그 값을 기록
+        "imgsz": profile.get("imgsz", args.imgsz),
         "batch": args.batch,
         "device": args.device,
         "workers": args.workers,
@@ -66,6 +65,33 @@ def build_recipe(args: argparse.Namespace, profile: dict[str, Any], data_path: P
         "seed": args.seed,
         "run_name": run_name,
     }
+
+
+def train_options(args: argparse.Namespace, profile: dict[str, Any], data_path: Path, output_dir: Path, run_name: str) -> dict[str, Any]:
+    """model.train() 인자: 프로필 값(예: resolution_960의 imgsz)이 명령행 기본값보다 우선하고 한 번만 전달"""
+    options = {
+        "data": str(data_path),
+        "epochs": args.epochs,
+        "imgsz": args.imgsz,
+        "batch": args.batch,
+        "device": args.device,
+        "workers": args.workers,
+        "patience": args.patience,
+        "seed": args.seed,
+        "deterministic": True,
+        "pretrained": True,
+        "optimizer": "auto",
+        "amp": True,
+        "cache": False,
+        "val": True,
+        "plots": True,
+        "save": True,
+        "save_period": 10,
+        "project": str(output_dir),
+        "name": run_name,
+        "exist_ok": False,
+    }
+    return {**options, **profile}
 
 
 def main() -> None:
@@ -81,30 +107,10 @@ def main() -> None:
     recipe = build_recipe(args, augmentation, data_path, model_path, run_name)
     print(json.dumps(recipe, ensure_ascii=False, indent=2))
 
+    from ultralytics import YOLO  # 학습할 때만 필요, 인자 구성은 YOLO 없이 테스트
+
     model = YOLO(model_path)
-    model.train(
-        data=str(data_path),
-        epochs=args.epochs,
-        imgsz=args.imgsz,
-        batch=args.batch,
-        device=args.device,
-        workers=args.workers,
-        patience=args.patience,
-        seed=args.seed,
-        deterministic=True,
-        pretrained=True,
-        optimizer="auto",
-        amp=True,
-        cache=False,
-        val=True,
-        plots=True,
-        save=True,
-        save_period=10,
-        project=str(output_dir),
-        name=run_name,
-        exist_ok=False,
-        **augmentation,
-    )
+    model.train(**train_options(args, augmentation, data_path, output_dir, run_name))
 
     trainer = getattr(model, "trainer", None)
     run_dir = Path(getattr(trainer, "save_dir", output_dir / run_name)).resolve()
